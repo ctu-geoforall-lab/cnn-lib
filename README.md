@@ -89,7 +89,7 @@ usage: train.py [-h] [--operation {train,fine-tune}] --data_dir DATA_DIR
                 [--visualization_path VISUALIZATION_PATH]
                 [--nr_epochs NR_EPOCHS] [--initial_epoch INITIAL_EPOCH]
                 [--batch_size BATCH_SIZE]
-                [--loss_function {binary_crossentropy,categorical_crossentropy,dice,tversky}]
+                [--loss_function {binary_crossentropy,categorical_crossentropy,dice,focal,tversky}]
                 [--seed SEED] [--patience PATIENCE]
                 [--tensor_height TENSOR_HEIGHT] [--tensor_width TENSOR_WIDTH]
                 [--monitored_value MONITORED_VALUE]
@@ -97,6 +97,7 @@ usage: train.py [-h] [--operation {train,fine-tune}] --data_dir DATA_DIR
                 [--fit_dataset_in_memory FIT_DATASET_IN_MEMORY]
                 [--augment_training_dataset AUGMENT_TRAINING_DATASET]
                 [--tversky_alpha TVERSKY_ALPHA] [--tversky_beta TVERSKY_BETA]
+                [--focal_gamma FOCAL_GAMMA]
                 [--dropout_rate_input DROPOUT_RATE_INPUT]
                 [--dropout_rate_hidden DROPOUT_RATE_HIDDEN]
                 [--validation_set_percentage VALIDATION_SET_PERCENTAGE]
@@ -140,7 +141,7 @@ optional arguments:
   --batch_size BATCH_SIZE
                         The number of samples that will be propagated through
                         the network at once
-  --loss_function {binary_crossentropy,categorical_crossentropy,dice,tversky}
+  --loss_function {binary_crossentropy,categorical_crossentropy,dice,focal,tversky}
                         A function that maps the training onto a real number
                         representing cost associated with the epoch
   --seed SEED           Generator random seed
@@ -166,6 +167,9 @@ optional arguments:
                         ONLY FOR LOSS_FUNCTION == TVERSKY: Coefficient alpha
   --tversky_beta TVERSKY_BETA
                         ONLY FOR LOSS_FUNCTION == TVERSKY: Coefficient beta
+  --focal_gamma FOCAL_GAMMA
+                        ONLY FOR LOSS_FUNCTION == FOCAL: Focusing parameter
+                        gamma
   --dropout_rate_input DROPOUT_RATE_INPUT
                         Fraction of the input units of the input layer to drop
   --dropout_rate_hidden DROPOUT_RATE_HIDDEN

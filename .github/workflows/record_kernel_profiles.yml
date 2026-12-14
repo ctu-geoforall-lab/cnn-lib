@@ -7,6 +7,10 @@ on:
     branches:
       - 'record-profiles/**'
   workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Tests to also run on recorded profiles, recording only their missing outputs (e.g. test_002_loss)'
+        type: string
 
 jobs:
   record:
@@ -80,7 +84,7 @@ jobs:
           } >> $GITHUB_STEP_SUMMARY
 
       - name: Download test data
-        if: steps.probe.outputs.state == 'unknown'
+        if: steps.probe.outputs.state == 'unknown' || contains(inputs.tests, matrix.test)
         run: |
           pip install zenodo_get && \
           zenodo_get 7040177 -o /tmp/ && \
@@ -88,7 +92,7 @@ jobs:
           rm /tmp/training_data/training_set_clouds_multiclass/s*
 
       - name: Record the profile and its reference outputs
-        if: steps.probe.outputs.state == 'unknown'
+        if: steps.probe.outputs.state == 'unknown' || contains(inputs.tests, matrix.test)
         run: |
           docker run --rm -v /tmp:/tmp:rw -v ${GITHUB_WORKSPACE}:/src:rw \
             -e PYTHONPATH=/usr/local/lib/python3.6/dist-packages:/usr/local/lib/python3/dist-packages:/src \
@@ -97,7 +101,7 @@ jobs:
               pytest --record-profile cnn_lib/test/consistency_test.py::TestCmd::${{ matrix.test }}"
 
       - name: Upload the recorded profile
-        if: always() && steps.probe.outputs.state == 'unknown'
+        if: always() && (steps.probe.outputs.state == 'unknown' || contains(inputs.tests, matrix.test))
         uses: actions/upload-artifact@v4
         with:
           name: "kernel-profile-${{ steps.probe.outputs.fingerprint }}-${{ matrix.test }}-${{ matrix.sample }}"

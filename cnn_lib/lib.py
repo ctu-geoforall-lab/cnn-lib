@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 
+import functools
 import os
 
 import numpy as np
@@ -384,7 +385,9 @@ def categorical_tversky(
     return loss
 
 
-def masked_crossentropy(ground_truth_onehot, predictions, binary=False):
+def masked_crossentropy(
+    ground_truth_onehot, predictions, binary=False, focal_gamma=None
+):
     """Crossentropy loss that ignores padded pixels.
 
     Padded pixels are identified by their all-zero one-hot encoding.
@@ -395,6 +398,8 @@ def masked_crossentropy(ground_truth_onehot, predictions, binary=False):
     :param predictions: predictions from the last layer of the CNN
         (batch_size, img_height, img_width, nr_classes)
     :param binary: if True, use binary crossentropy, otherwise categorical
+    :param focal_gamma: if set, use categorical focal crossentropy with this
+        focusing parameter gamma
     :return: mean crossentropy loss over valid pixels only
     """
     ground_truth_onehot = tf.cast(
@@ -407,7 +412,13 @@ def masked_crossentropy(ground_truth_onehot, predictions, binary=False):
     # indices of ground truth classes
     pixel_has_class = tf.reduce_sum(ground_truth_onehot, axis=-1)
     valid_mask = tf.cast(pixel_has_class > 0, tf.float32)
-    if binary:
+    if focal_gamma is not None:
+        loss_fn = functools.partial(
+            tf.keras.losses.categorical_focal_crossentropy,
+            alpha=1.0,
+            gamma=focal_gamma,
+        )
+    elif binary:
         loss_fn = tf.keras.losses.binary_crossentropy
     else:
         loss_fn = tf.keras.losses.categorical_crossentropy

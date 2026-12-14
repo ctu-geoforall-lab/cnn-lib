@@ -98,6 +98,7 @@ if __name__ == '__main__':
             'binary_crossentropy',
             'categorical_crossentropy',
             'dice',
+            'focal',
             'tversky',
         ),
         help='A function that maps the training onto a real number '
@@ -164,6 +165,12 @@ if __name__ == '__main__':
         type=float,
         default=None,
         help='ONLY FOR LOSS_FUNCTION == TVERSKY: Coefficient beta',
+    )
+    parser.add_argument(
+        '--focal_gamma',
+        type=float,
+        default=2.0,
+        help='ONLY FOR LOSS_FUNCTION == FOCAL: Focusing parameter gamma',
     )
     parser.add_argument(
         '--dropout_rate_input',
@@ -310,4 +317,5 @@ if __name__ == '__main__':
         args.backbone,
         frozen_layer_groups=frozen_layer_groups,
         skip_mismatch=args.skip_mismatch,
+        focal_gamma=args.focal_gamma,
     )

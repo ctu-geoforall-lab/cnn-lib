@@ -1549,6 +1549,7 @@ def create_model(
     backbone=None,
     name='model',
     summary_line_length=None,
+    focal_gamma=2.0,
     **kwargs,
 ):
     """Create intended model.
@@ -1581,6 +1582,7 @@ def create_model(
     :param name: The name of the model
     :param summary_line_length: width of the model summary printed when
         verbose; None lets Keras derive it from the terminal width
+    :param focal_gamma: focusing parameter for focal loss
     :return: compiled model
     """
     model_classes = {
@@ -1628,6 +1630,11 @@ def create_model(
         def loss(gt, p):
             """Non-lambda version of `categorical_tversky(gt, p, alpha, beta)`."""
             return categorical_tversky(gt, p, alpha, beta)
+    elif loss == 'focal':
+
+        def loss(gt, p):
+            """Non-lambda version of masked focal crossentropy."""
+            return masked_crossentropy(gt, p, focal_gamma=focal_gamma)
     elif loss == 'categorical_crossentropy':
         loss = masked_crossentropy
     elif loss == 'binary_crossentropy':

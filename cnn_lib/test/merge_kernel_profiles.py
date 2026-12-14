@@ -2,8 +2,10 @@
 """Merge the artifacts of a record_kernel_profiles run into the repository.
 
 A profile is pooled from the jobs that share its fingerprint and merged only
-once complete; profiles with identical outputs share one directory. Nothing
-is committed.
+once complete; a recorded one is merged also with just the outputs it missed
+(of a new test case). Profiles with identical outputs share one directory; one
+that recorded different outputs than the others in its directory gets a
+directory of its own. Nothing is committed.
 """
 
 import argparse
@@ -66,6 +68,23 @@ def merge(found, test_dir):
 
     # a new fingerprint gets a directory of its own, a recorded one keeps its
     profiles = {fingerprint: fingerprint for fingerprint in complete} | recorded
+
+    # fingerprints sharing a directory must have recorded the same outputs;
+    # one that did not gets a copy of the directory as it was before
+    agreed = {}
+    for fingerprint in sorted(
+        complete, key=lambda fp: (profiles[fp] != fp, fp)
+    ):
+        files, directory = complete[fingerprint], profiles[fingerprint]
+        shared = agreed.setdefault(directory, {})
+        if all(shared.get(name, files[name]) == files[name] for name in files):
+            shared.update(files)
+            continue
+        print(f'{fingerprint}: differs from {directory}, split off')
+        shutil.copytree(outputs_dir / directory, outputs_dir / fingerprint)
+        profiles[fingerprint] = fingerprint
+        agreed[fingerprint] = dict(files)
+
     for fingerprint, files in complete.items():
         target = outputs_dir / profiles[fingerprint]
         target.mkdir(parents=True, exist_ok=True)
@@ -93,6 +112,23 @@ def merge(found, test_dir):
     profiles_fn.write_text(
         json.dumps(profiles_json, indent=2, sort_keys=True) + '\n'
     )
+
+    # the tests fail on the CPUs of a profile without all outputs
+    for directory in sorted(outputs_dir.iterdir()):
+        missing = expected - {path.name for path in directory.glob('*.txt')}
+        if missing:
+            fingerprints = ', '.join(
+                fingerprint
+                for fingerprint, target in sorted(
+                    profiles_json['profiles'].items()
+                )
+                if target == directory.name
+            )
+            print(
+                f'{directory.name} ({fingerprints}): still MISSING '
+                f'{len(missing)} outputs - sample more runners:\n  '
+                + '\n  '.join(sorted(missing))
+            )
 
 
 def main():

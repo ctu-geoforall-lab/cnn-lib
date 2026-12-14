@@ -289,6 +289,44 @@ class TestCmd:
 
             shutil.rmtree(output_dir)
 
+        # test focal
+        for gamma in (2.0, 0.5):
+            identifier = f'u-net_drop0_focal_{gamma}'
+            output_dir = f'/tmp/output_{identifier}'
+
+            train.run(
+                operation='train',
+                model='U-Net',
+                data_dir=training_data_dir,
+                output_dir=output_dir,
+                model_fn=f'{output_dir}/model.weights.h5',
+                visualization_path=output_dir,
+                nr_epochs=2,
+                dropout_rate_hidden=0,
+                val_set_pct=0.5,
+                monitored_value='val_loss',
+                loss_function='focal',
+                tensor_shape=(256, 256),
+                filter_by_class='1,2',
+                seed=1,
+                focal_gamma=gamma,
+                name=identifier,
+                verbose=0,
+                summary_line_length=76,
+            )
+
+            cap = capsys.readouterr()
+
+            with open(f'/tmp/{identifier}.txt', 'w') as out:
+                out.write(cap.out)
+
+            assert filecmp.cmp(
+                f'/tmp/{identifier}.txt',
+                stored_fn(identifier, reference_dir),
+            ), report_file(identifier, reference_dir)
+
+            shutil.rmtree(output_dir)
+
     def test_003_augmentation(self, capsys, reference_dir):
         """Test the consistency of a small cloud classification sample.
 

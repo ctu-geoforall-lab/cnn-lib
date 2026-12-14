@@ -53,6 +53,7 @@ def run(
     skip_mismatch=True,
     verbose=1,
     summary_line_length=None,
+    focal_gamma=2.0,
 ):
     if verbose > 0:
         utils.print_device_info()
@@ -89,6 +90,7 @@ def run(
         backbone=backbone,
         name=name,
         summary_line_length=summary_line_length,
+        focal_gamma=focal_gamma,
     )
 
     # val generator used for both the training and the detection

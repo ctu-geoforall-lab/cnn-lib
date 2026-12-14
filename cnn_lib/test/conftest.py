@@ -56,6 +56,8 @@ def reference_dir(pytestconfig):
         )
 
     if record:
+        # under this CPU's own fingerprint, also if it shares another's directory
+        outputs_dir = outputs_dir.parent / fingerprint
         outputs_dir.mkdir(parents=True, exist_ok=True)
         filecmp.cmp = _store
 

@@ -22,7 +22,7 @@ from tensorflow.keras.layers import (
 from tensorflow.keras import backend as keras
 
 from cnn_lib.data_preparation import generate_dataset_structure
-from cnn_lib.cnn_exceptions import LayerDefinitionError
+from cnn_lib.cnn_exceptions import DatasetError, LayerDefinitionError
 
 
 class AugmentGenerator:
@@ -218,6 +218,13 @@ class AugmentGenerator:
         else:
             # list of files from which the batches will be created
             source_list = sorted(os.listdir(data_dir))
+
+        if not source_list:
+            # the loop below would never yield
+            raise DatasetError(
+                f'No samples in {data_dir}. Check the input data, '
+                'val_set_pct and filter_by_class.'
+            )
 
         index = 1
         batch = []

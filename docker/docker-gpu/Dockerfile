@@ -98,6 +98,13 @@ RUN cd /tmp/src && \
 COPY requirements.txt /tmp/src/requirements.txt
 RUN pip install -r /tmp/src/requirements.txt
 
+# writable matplotlib config/cache dir
+# the font cache is built here so it is not rebuilt on every run
+ENV MPLCONFIGDIR=/opt/matplotlib
+RUN mkdir -p ${MPLCONFIGDIR} && \
+    python3 -c "import matplotlib.font_manager" && \
+    chmod -R a+rwX ${MPLCONFIGDIR}
+
 # clean the mess
 RUN rm -r /tmp/src
 

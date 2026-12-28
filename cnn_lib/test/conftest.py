@@ -12,7 +12,7 @@ import pytest
 from kernel_profiles import find_profile
 
 
-def _store(produced, stored, *args, **kwargs):
+def _store(produced: str, stored: str, *args, **kwargs) -> bool:
     """Replace filecmp.cmp: store the output instead of comparing it.
 
     :param produced: path to the output the test produced
@@ -25,7 +25,7 @@ def _store(produced, stored, *args, **kwargs):
     return True
 
 
-def pytest_addoption(parser):
+def pytest_addoption(parser: pytest.Parser) -> None:
     """Add the --record-profile option to pytest.
 
     :param parser: pytest's command line parser
@@ -38,7 +38,7 @@ def pytest_addoption(parser):
 
 
 @pytest.fixture(scope='session')
-def reference_dir(pytestconfig):
+def reference_dir(pytestconfig: pytest.Config) -> Path:
     """Find the directory with the reference outputs recorded for this CPU.
 
     :param pytestconfig: pytest's configuration, holding --record-profile

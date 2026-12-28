@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 
-def collect(artifacts):
+def collect(artifacts: str | Path) -> dict[str, dict]:
     """Pool the reference outputs in the artifacts by fingerprint.
 
     :param artifacts: directory holding the downloaded artifacts
@@ -37,7 +37,7 @@ def collect(artifacts):
     return found
 
 
-def merge(found, test_dir):
+def merge(found: dict[str, dict], test_dir: Path) -> None:
     """Merge the complete profiles into the repository.
 
     :param found: the reference outputs by fingerprint, as from collect()
@@ -131,7 +131,7 @@ def merge(found, test_dir):
             )
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         'run', nargs='?', help='workflow run id, the newest by default'

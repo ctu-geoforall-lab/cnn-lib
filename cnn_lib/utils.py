@@ -4,11 +4,12 @@ import os
 import glob
 import argparse
 
+import numpy as np
 from osgeo import gdal
 import tensorflow as tf
 
 
-def get_codings(description_file):
+def get_codings(description_file: str) -> tuple[list, list, dict]:
     """Get lists of label codes and names and a an id-name mapping dictionary.
 
     :param description_file: path to the txt file with labels and their names
@@ -23,7 +24,7 @@ def get_codings(description_file):
     return label_codes, label_names, id2code
 
 
-def get_nr_of_bands(data_dir, input_regex):
+def get_nr_of_bands(data_dir: str, input_regex: str) -> int:
     """Get number of bands in the first image raster in a directory.
 
     :param data_dir: directory with images for training or detection
@@ -39,7 +40,7 @@ def get_nr_of_bands(data_dir, input_regex):
     return nr_bands
 
 
-def parse_label_code(line):
+def parse_label_code(line: str) -> tuple[int, str]:
     """Parse lines in a text file into a label code and a label name.
 
     :param line: line in the txt file
@@ -51,7 +52,7 @@ def parse_label_code(line):
     return int(a), b
 
 
-def print_device_info():
+def print_device_info() -> None:
     """Print info about used GPUs."""
     print('Available GPUs:')
     print(tf.config.list_physical_devices('GPU'))
@@ -63,7 +64,7 @@ def print_device_info():
     print(tf.executing_eagerly())
 
 
-def str2bool(string_val):
+def str2bool(string_val: str | bool) -> bool:
     """Transform a string looking like a boolean value to a boolean value.
 
     This is needed because using type=bool in argparse actually parses strings.
@@ -83,7 +84,7 @@ def str2bool(string_val):
         raise argparse.ArgumentTypeError('Boolean value expected.')
 
 
-def model_replace_nans(weights):
+def model_replace_nans(weights: list[np.ndarray]) -> list[np.ndarray]:
     """Replace NaN values with zeroes.
 
     Needed because of a (supposedly) bug in TF - a model trained on GPUs can
@@ -94,8 +95,6 @@ def model_replace_nans(weights):
     :param weights: weights of a model
     :return: weights with NaN values replaced by zeros
     """
-    import numpy as np
-
     valid_weights = []
     for weights_layer in weights:
         if np.isnan(weights_layer).any():

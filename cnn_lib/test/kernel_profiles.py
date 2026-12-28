@@ -21,7 +21,7 @@ import numpy as np
 import tensorflow as tf
 
 
-def _read(path):
+def _read(path: str | Path) -> str:
     """Read a file.
 
     :param path: path to the file
@@ -33,7 +33,7 @@ def _read(path):
         return '?'
 
 
-def _cpu_identity():
+def _cpu_identity() -> str:
     """Describe the CPU model and its caches.
 
     Needed besides the numbers: two CPUs can agree on the fingerprint's
@@ -55,7 +55,7 @@ def _cpu_identity():
     return '|'.join([cpuinfo.get(field, '?') for field in fields] + caches)
 
 
-def kernel_fingerprint():
+def kernel_fingerprint() -> str:
     """Hash the CPU identity with the bytes of a matmul and a convolution.
 
     :return: 16 hexadecimal digits identifying the kernel profile
@@ -76,7 +76,7 @@ def kernel_fingerprint():
     return digest.hexdigest()[:16]
 
 
-def find_profile(test_dir, record):
+def find_profile(test_dir: Path, record: bool) -> tuple[str, Path | None]:
     """Find the reference outputs recorded for this CPU.
 
     :param test_dir: directory holding kernel_profiles.json and
@@ -105,7 +105,7 @@ def find_profile(test_dir, record):
     return fingerprint, test_dir / 'consistency_outputs' / profiles[fingerprint]
 
 
-def main():
+def main() -> None:
     """Print this CPU's fingerprint and whether it is recorded.
 
     Lets record_kernel_profiles.yml skip the CPUs already recorded.

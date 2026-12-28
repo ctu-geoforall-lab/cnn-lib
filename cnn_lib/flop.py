@@ -3,7 +3,10 @@
 import os
 import argparse
 
+import numpy as np
 import tensorflow as tf
+
+from tensorflow.keras.models import Model
 
 
 # imports from this package
@@ -14,12 +17,12 @@ from cnn_lib.architectures import create_model
 
 
 def main(
-    data_dir,
-    model,
-    in_weights_path=None,
-    tensor_shape=(256, 256),
-    backbone=None,
-):
+    data_dir: str,
+    model: str,
+    in_weights_path: str | None = None,
+    tensor_shape: tuple[int, int] = (256, 256),
+    backbone: str | None = None,
+) -> None:
     # get nr of bands
     nr_bands = utils.get_nr_of_bands(data_dir)
 
@@ -53,7 +56,7 @@ def main(
     get_flops(model, batch_img)
 
 
-def get_flops(model, model_inputs) -> float:
+def get_flops(model: Model, model_inputs: np.ndarray) -> None:
     """
     Calculate FLOPS [GFLOPs] for a tf.keras.Model or tf.keras.Sequential model
     in inference mode. It uses tf.compat.v1.profiler under the hood.

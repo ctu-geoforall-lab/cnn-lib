@@ -3,16 +3,23 @@
 import os
 import matplotlib
 
+
 matplotlib.use('Agg')
 
 import numpy as np
 import matplotlib.pyplot as plt
 
 from osgeo import gdal
+from tensorflow.keras.callbacks import History
 from tensorflow.math import confusion_matrix
 
 
-def onehot_decode(onehot, colormap, nr_bands=3, enhance_colours=True):
+def onehot_decode(
+    onehot: np.ndarray,
+    colormap: dict[int, int],
+    nr_bands: int = 3,
+    enhance_colours: bool = True,
+) -> np.ndarray:
     """Decode onehot mask labels to an eye-readable image.
 
     :param onehot: one hot encoded image matrix (height x width x
@@ -42,7 +49,7 @@ def onehot_decode(onehot, colormap, nr_bands=3, enhance_colours=True):
     return np.uint8(output)
 
 
-def write_stats(result, out_path='/tmp/accu.png'):
+def write_stats(result: History, out_path: str = '/tmp/accu.png') -> None:
     """Write graphs with loss, val_loss, accuracy and val_accuracy.
 
     :param result: output from model.fit()
@@ -79,16 +86,16 @@ def write_stats(result, out_path='/tmp/accu.png'):
 
 
 def visualize_detections(
-    images,
-    ground_truths,
-    detections,
-    id2code,
-    label_codes,
-    label_names,
-    geoinfos,
-    out_dir='/tmp',
-    ignore_masks=False,
-):
+    images: np.ndarray,
+    ground_truths: np.ndarray,
+    detections: np.ndarray,
+    id2code: dict[int, int],
+    label_codes: list[int],
+    label_names: list[str],
+    geoinfos: list[tuple],
+    out_dir: str = '/tmp',
+    ignore_masks: bool = False,
+) -> None:
     """Create visualizations.
 
     Consist of the original image, the confusion matrix, ground truth labels

@@ -6,6 +6,7 @@ import glob
 import tensorflow as tf
 
 from osgeo import gdal
+from tensorflow.keras.models import Model
 
 # imports from this package
 import cnn_lib.utils as utils
@@ -17,23 +18,23 @@ from cnn_lib.cnn_exceptions import DatasetError
 
 
 def run(
-    data_dir,
-    model,
-    in_weights_path,
-    input_regex='*.tif',
-    visualization_path='/tmp',
-    batch_size=1,
-    seed=1,
-    tensor_shape=(256, 256),
-    force_dataset_generation=False,
-    fit_memory=False,
-    val_set_pct=1,
-    filter_by_class=None,
-    padding_mode=None,
-    mask_ignore_value=255,
-    backbone=None,
-    ignore_masks=False,
-):
+    data_dir: str,
+    model: str,
+    in_weights_path: str,
+    input_regex: str = '*.tif',
+    visualization_path: str = '/tmp',
+    batch_size: int = 1,
+    seed: int | None = 1,
+    tensor_shape: tuple[int, int] = (256, 256),
+    force_dataset_generation: bool = False,
+    fit_memory: bool = False,
+    val_set_pct: float = 1,
+    filter_by_class: str | None = None,
+    padding_mode: str | None = None,
+    mask_ignore_value: int = 255,
+    backbone: str | None = None,
+    ignore_masks: bool = False,
+) -> None:
     utils.print_device_info()
 
     # get nr of bands
@@ -113,16 +114,16 @@ def run(
 
 
 def detect(
-    model,
-    val_generator,
-    id2code,
-    label_codes,
-    label_names,
-    data_dir,
-    seed=1,
-    out_dir='/tmp',
-    ignore_masks=False,
-):
+    model: Model,
+    val_generator: AugmentGenerator,
+    id2code: dict[int, int],
+    label_codes: list[int],
+    label_names: list[str],
+    data_dir: str,
+    seed: int | None = 1,
+    out_dir: str = '/tmp',
+    ignore_masks: bool = False,
+) -> None:
     """Run detection.
 
     :param model: model to be used for the detection
@@ -167,7 +168,7 @@ def detect(
         )
 
 
-def get_geoinfo(data_dir):
+def get_geoinfo(data_dir: str) -> list[tuple]:
     """Get information needed to write referenced geotifs of detections.
 
     :param data_dir: path to the directory with either val_images

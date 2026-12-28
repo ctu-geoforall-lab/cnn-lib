@@ -1,8 +1,12 @@
 #!/usr/bin/python3
 
 from abc import ABC, abstractmethod
+
+import tensorflow as tf
+
 from tensorflow.keras import layers as k_layers
 from tensorflow.keras.layers import (
+    Layer,
     MaxPooling2D,
     Conv2D,
     Input,
@@ -35,21 +39,21 @@ class _BaseModel(Model, ABC):
 
     def __init__(
         self,
-        nr_classes,
-        nr_bands=12,
-        nr_filters=64,
-        batch_norm=True,
-        dilation_rate=1,
-        tensor_shape=(256, 256),
-        activation=k_layers.ReLU,
-        padding='same',
-        dropout_rate_input=None,
-        dropout_rate_hidden=None,
-        use_bias=True,
-        onehot_encode=True,
-        name=None,
+        nr_classes: int,
+        nr_bands: int = 12,
+        nr_filters: int = 64,
+        batch_norm: bool = True,
+        dilation_rate: int | tuple[int, int] = 1,
+        tensor_shape: tuple[int, int] = (256, 256),
+        activation: type[Layer] = k_layers.ReLU,
+        padding: str = 'same',
+        dropout_rate_input: float | None = None,
+        dropout_rate_hidden: float | None = None,
+        use_bias: bool = True,
+        onehot_encode: bool = True,
+        name: str | None = None,
         **kwargs,
-    ):
+    ) -> None:
         """Model constructor.
 
         :param nr_classes: number of classes to be predicted
@@ -99,7 +103,7 @@ class _BaseModel(Model, ABC):
         # for children classes
         self.outputs = self.get_classifier_layer()
 
-    def check_parameters(self):
+    def check_parameters(self) -> None:
         """Check the reasonability of the architecture parameters."""
         if any([i % (2**4) != 0 for i in self.tensor_shape]):
             raise ModelConfigError(
@@ -110,7 +114,7 @@ class _BaseModel(Model, ABC):
                 )
             )
 
-    def get_classifier_function(self):
+    def get_classifier_function(self) -> str:
         """Choose the activation function for the last layer.
 
         :return: string containing the name of the activation function
@@ -131,13 +135,13 @@ class _BaseModel(Model, ABC):
             x = Dropout(rate=self.dropout_rate_input, name='dropout_input')
         else:
 
-            def x(a):
+            def x(a: tf.Tensor) -> tf.Tensor:
                 """Non-lambda version of `lambda a: a`."""
                 return a
 
         return x
 
-    def get_classifier_layer(self):
+    def get_classifier_layer(self) -> Layer:
         """Get the classifier layer.
 
         :return: the classifier layer
@@ -155,7 +159,12 @@ class _BaseModel(Model, ABC):
             name='classifier_layer',
         )
 
-    def summary(self, line_length=None, positions=None, print_fn=None):
+    def summary(
+        self,
+        line_length: int | None = None,
+        positions: list[float] | None = None,
+        print_fn=None,
+    ) -> None:
         """Print a string summary of the network.
 
         Must be overriden with the Input layer defined because of a bug in
@@ -178,7 +187,7 @@ class _BaseModel(Model, ABC):
         return model.summary(line_length, positions, print_fn)
 
     @abstractmethod
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> object:
         """Instantiate layers lying between the input and the classifier.
 
         TODO: Maybe the layers could be put defined as class variables instead
@@ -188,7 +197,7 @@ class _BaseModel(Model, ABC):
         """
         pass
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -199,7 +208,9 @@ class _BaseModel(Model, ABC):
         """
         return super(_BaseModel, self).get_config()
 
-    def set_layers_trainable(self, trainable, patterns=None):
+    def set_layers_trainable(
+        self, trainable: bool, patterns: list[str] | None = None
+    ) -> None:
         """Set layers trainable or frozen by name pattern, or all layers if none given.
 
         Call model.compile() afterwards to re-register trainable variables
@@ -226,7 +237,7 @@ class UNet(_BaseModel):
     original - cropping would be needed in such case).
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         """Model constructor.
 
         :param nr_classes: number of classes to be predicted
@@ -257,7 +268,12 @@ class UNet(_BaseModel):
         self.us_concats = us_layers[2]
         self.us_blocks = us_layers[3]
 
-    def call(self, inputs, training=None, mask=None):
+    def call(
+        self,
+        inputs: tf.Tensor,
+        training: bool | None = None,
+        mask: tf.Tensor | None = None,
+    ) -> tf.Tensor:
         """Call the model on new inputs.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -282,7 +298,7 @@ class UNet(_BaseModel):
 
         return classes
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> tuple[tuple, ConvBlock, tuple]:
         """Instantiate layers lying between the input and the classifier.
 
         TODO: Maybe the layers could be put defined as class variables instead
@@ -367,7 +383,7 @@ class UNet(_BaseModel):
 
         return ds_ret, m_block, us_ret
 
-    def run_downsampling_section(self, x):
+    def run_downsampling_section(self, x: tf.Tensor) -> tuple[tf.Tensor, list]:
         """Run U-Net downsampling.
 
         :param x: input tensor
@@ -383,7 +399,9 @@ class UNet(_BaseModel):
 
         return x, concat_layers
 
-    def run_upsampling_section(self, x, concat_layers):
+    def run_upsampling_section(
+        self, x: tf.Tensor, concat_layers: list[tf.Tensor]
+    ) -> tf.Tensor:
         """Run U-Net upsampling.
 
         :param x: input tensor
@@ -410,7 +428,7 @@ class SegNet(_BaseModel):
     and batch normalization and to specify padding.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         """Model constructor.
 
         :param nr_classes: number of classes to be predicted
@@ -439,7 +457,12 @@ class SegNet(_BaseModel):
         self.us_pools = us_layers[0]
         self.us_blocks = us_layers[1]
 
-    def call(self, inputs, training=None, mask=None):
+    def call(
+        self,
+        inputs: tf.Tensor,
+        training: bool | None = None,
+        mask: tf.Tensor | None = None,
+    ) -> tf.Tensor:
         """Call the model on new inputs.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -461,7 +484,7 @@ class SegNet(_BaseModel):
 
         return classes
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> tuple[tuple, tuple]:
         """Instantiate layers lying between the input and the classifier.
 
         TODO: Maybe the layers could be put defined as class variables instead
@@ -598,7 +621,7 @@ class SegNet(_BaseModel):
 
         return ds_ret, us_ret
 
-    def run_downsampling_section(self, x):
+    def run_downsampling_section(self, x: tf.Tensor) -> tuple[tf.Tensor, list]:
         """Run SegNet downsampling.
 
         :param x: input tensor
@@ -614,7 +637,9 @@ class SegNet(_BaseModel):
 
         return x, pool_indices
 
-    def run_upsampling_section(self, x, pool_indices):
+    def run_upsampling_section(
+        self, x: tf.Tensor, pool_indices: list[tf.Tensor]
+    ) -> tf.Tensor:
         """Run SegNet upsampling.
 
         :param x: input tensor
@@ -647,12 +672,12 @@ class ResNet(_BaseModel):
     def __init__(
         self,
         *args,
-        pooling='avg',
-        depth=50,
-        include_top=True,
-        return_layers=None,
+        pooling: str = 'avg',
+        depth: int = 50,
+        include_top: bool = True,
+        return_layers: tuple[str, ...] | None = None,
         **kwargs,
-    ):
+    ) -> None:
         """Model constructor.
 
         :param nr_classes: number of classes to be predicted
@@ -702,7 +727,12 @@ class ResNet(_BaseModel):
         self.depths = self.get_stage_depths(depth)
         self.resnet_layers = self.instantiate_layers()
 
-    def call(self, inputs, training=None, mask=None):
+    def call(
+        self,
+        inputs: tf.Tensor,
+        training: bool | None = None,
+        mask: tf.Tensor | None = None,
+    ) -> tf.Tensor | list[tf.Tensor]:
         """Call the model on new inputs.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -732,7 +762,7 @@ class ResNet(_BaseModel):
 
         return x
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -752,7 +782,7 @@ class ResNet(_BaseModel):
 
         return config
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> list[Layer]:
         """Instantiate layers lying between the input and the classifier.
 
         TODO: Maybe the layers could be put defined as class variables instead
@@ -882,7 +912,7 @@ class ResNet(_BaseModel):
 
         return stage1 + stage2 + stage3 + stage4 + stage5 + top
 
-    def get_classifier_layer(self):
+    def get_classifier_layer(self) -> Layer | None:
         """Get the classifier layer.
 
         :return: the classifier layer
@@ -897,7 +927,7 @@ class ResNet(_BaseModel):
             return None
 
     @staticmethod
-    def get_stage_depths(depth):
+    def get_stage_depths(depth: int) -> tuple[int, int, int, int, int]:
         """Get depths corresponding to individual stages of ResNet.
 
         :param depth: depth of the ResNet model
@@ -929,11 +959,11 @@ class DeepLabv3Plus(_BaseModel):
     def __init__(
         self,
         *args,
-        resnet_pooling='avg',
-        resnet_depth=50,
-        resnet_2_out=None,
+        resnet_pooling: str = 'avg',
+        resnet_depth: int = 50,
+        resnet_2_out: str | None = None,
         **kwargs,
-    ):
+    ) -> None:
         """Model constructor.
 
         :param nr_classes: number of classes to be predicted
@@ -979,7 +1009,12 @@ class DeepLabv3Plus(_BaseModel):
         self.decoder_layers = None
         self.instantiate_layers()
 
-    def call(self, inputs, training=None, mask=None):
+    def call(
+        self,
+        inputs: tf.Tensor,
+        training: bool | None = None,
+        mask: tf.Tensor | None = None,
+    ) -> tf.Tensor:
         """Call the model on new inputs.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -1007,7 +1042,7 @@ class DeepLabv3Plus(_BaseModel):
 
         return classes
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> None:
         """Instantiate layers lying between the input and the classifier."""
         # skipping last block of ResNet - seems to correspond with the
         # original DeepLabv3+ paper
@@ -1091,7 +1126,7 @@ class DeepLabv3Plus(_BaseModel):
             ),
         ]
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -1111,7 +1146,7 @@ class DeepLabv3Plus(_BaseModel):
         return config
 
     @staticmethod
-    def get_resnet_2_out(resnet_depth, out_stage):
+    def get_resnet_2_out(resnet_depth: int, out_stage: int) -> str:
         """Get identifier of the backbone intermediate output layer.
 
         :param resnet_depth: Depth of the ResNet backbone model
@@ -1136,8 +1171,13 @@ class VGG(_BaseModel):
     """
 
     def __init__(
-        self, *args, depth=16, include_top=True, return_layers=None, **kwargs
-    ):
+        self,
+        *args,
+        depth: int = 16,
+        include_top: bool = True,
+        return_layers: tuple[str, ...] | None = None,
+        **kwargs,
+    ) -> None:
         """Model constructor.
 
         :param nr_classes: number of classes to be predicted
@@ -1177,7 +1217,12 @@ class VGG(_BaseModel):
 
         self.vgg_layers = self.instantiate_layers()
 
-    def call(self, inputs, training=None, mask=None):
+    def call(
+        self,
+        inputs: tf.Tensor,
+        training: bool | None = None,
+        mask: tf.Tensor | None = None,
+    ) -> tf.Tensor | list[tf.Tensor]:
         """Call the model on new inputs.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -1207,7 +1252,7 @@ class VGG(_BaseModel):
 
         return classes
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -1226,7 +1271,7 @@ class VGG(_BaseModel):
 
         return config
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> list[Layer]:
         """Instantiate layers lying between the input and the classifier.
 
         TODO: Maybe the layers could be put defined as class variables instead
@@ -1308,7 +1353,7 @@ class VGG(_BaseModel):
 
         return layers
 
-    def get_classifier_layer(self):
+    def get_classifier_layer(self) -> Layer | None:
         """Get the classifier layer.
 
         :return: the classifier layer
@@ -1330,7 +1375,13 @@ class FCN(_BaseModel):
     The original architecture was enhanced by the option to perform dropout.
     """
 
-    def __init__(self, *args, variant='8s', vgg_depth=16, **kwargs):
+    def __init__(
+        self,
+        *args,
+        variant: str = '8s',
+        vgg_depth: int = 16,
+        **kwargs,
+    ) -> None:
         """Model constructor.
 
         :param nr_classes: number of classes to be predicted
@@ -1376,7 +1427,12 @@ class FCN(_BaseModel):
         self.final_upsample = None
         self.instantiate_layers()
 
-    def call(self, inputs, training=None, mask=None):
+    def call(
+        self,
+        inputs: tf.Tensor,
+        training: bool | None = None,
+        mask: tf.Tensor | None = None,
+    ) -> tf.Tensor:
         """Call the model on new inputs.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -1406,7 +1462,7 @@ class FCN(_BaseModel):
 
         return classes
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> None:
         """Instantiate layers lying between the input and the classifier."""
         # skip top layers of VGG because FCN replaces fully connected layers
         # with convolutional ones
@@ -1484,7 +1540,7 @@ class FCN(_BaseModel):
             self.final_upsample = UpSampling2D(
                 size=(32, 32), name='upsampling_final'
             )
-            return 0
+            return
         elif self.variant == '16s':
             stop_level = 4
         else:
@@ -1514,7 +1570,7 @@ class FCN(_BaseModel):
             size=(2**stop_level, 2**stop_level), name='upsampling_final'
         )
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -1531,27 +1587,27 @@ class FCN(_BaseModel):
 
 
 def create_model(
-    model,
-    nr_classes,
-    nr_bands,
-    tensor_shape,
-    nr_filters=64,
-    optimizer='adam',
+    model: str,
+    nr_classes: int,
+    nr_bands: int,
+    tensor_shape: tuple[int, int],
+    nr_filters: int = 64,
+    optimizer: str | tf.keras.optimizers.Optimizer = 'adam',
     loss='dice',
-    metrics=None,
-    activation='relu',
-    padding='same',
-    verbose=1,
-    alpha=None,
-    beta=None,
-    dropout_rate_input=None,
-    dropout_rate_hidden=None,
-    backbone=None,
-    name='model',
-    summary_line_length=None,
-    focal_gamma=2.0,
+    metrics: list | None = None,
+    activation: str = 'relu',
+    padding: str = 'same',
+    verbose: int = 1,
+    alpha: float | None = None,
+    beta: float | None = None,
+    dropout_rate_input: float | None = None,
+    dropout_rate_hidden: float | None = None,
+    backbone: str | None = None,
+    name: str | None = 'model',
+    summary_line_length: int | None = None,
+    focal_gamma: float = 2.0,
     **kwargs,
-):
+) -> _BaseModel:
     """Create intended model.
 
     :param model: model architecture
@@ -1627,19 +1683,19 @@ def create_model(
         loss = categorical_dice
     elif loss == 'tversky':
 
-        def loss(gt, p):
+        def loss(gt: tf.Tensor, p: tf.Tensor) -> tf.Tensor:
             """Non-lambda version of `categorical_tversky(gt, p, alpha, beta)`."""
             return categorical_tversky(gt, p, alpha, beta)
     elif loss == 'focal':
 
-        def loss(gt, p):
+        def loss(gt: tf.Tensor, p: tf.Tensor) -> tf.Tensor:
             """Non-lambda version of masked focal crossentropy."""
             return masked_crossentropy(gt, p, focal_gamma=focal_gamma)
     elif loss == 'categorical_crossentropy':
         loss = masked_crossentropy
     elif loss == 'binary_crossentropy':
 
-        def loss(gt, p):
+        def loss(gt: tf.Tensor, p: tf.Tensor) -> tf.Tensor:
             """Non-lambda version of `loss = lambda gt, p: masked_crossentropy(gt, p, binary=True)`."""
             return masked_crossentropy(gt, p, binary=True)
 

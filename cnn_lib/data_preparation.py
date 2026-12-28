@@ -4,6 +4,7 @@ import os
 import glob
 import shutil
 
+
 import numpy as np
 
 from osgeo import gdal
@@ -12,17 +13,17 @@ from cnn_lib.cnn_exceptions import DatasetError
 
 
 def generate_dataset_structure(
-    data_dir,
-    input_regex,
-    tensor_shape=(256, 256),
-    val_set_pct=0.2,
-    filter_by_class=None,
-    augment=True,
-    ignore_masks=False,
-    padding_mode=None,
-    mask_ignore_value=255,
-    verbose=1,
-):
+    data_dir: str,
+    input_regex: str,
+    tensor_shape: tuple[int, int] = (256, 256),
+    val_set_pct: float = 0.2,
+    filter_by_class: str | None = None,
+    augment: bool = True,
+    ignore_masks: bool = False,
+    padding_mode: str | None = None,
+    mask_ignore_value: int = 255,
+    verbose: int = 1,
+) -> None:
     """Generate the expected dataset structure.
 
     Will generate directories train_images, train_masks, val_images and
@@ -94,16 +95,16 @@ def generate_dataset_structure(
 
 
 def tile(
-    scene_path,
-    labels_path,
-    tensor_shape,
-    filter_by_class=None,
-    augment=True,
+    scene_path: str,
+    labels_path: str,
+    tensor_shape: tuple[int, int],
+    filter_by_class: str | None = None,
+    augment: bool = True,
     dir_names=None,
-    ignore_masks=False,
-    padding_mode=None,
-    mask_ignore_value=255,
-):
+    ignore_masks: bool = False,
+    padding_mode: str | None = None,
+    mask_ignore_value: int = 255,
+) -> None:
     """Tile the big scene into smaller samples and write them.
 
     If filter_by_class is not None, only samples containing at least one of
@@ -247,7 +248,9 @@ def tile(
     scene_src = None
 
 
-def _resolve_tile_edge(pos, step, max_size, padding_mode):
+def _resolve_tile_edge(
+    pos: int, step: int, max_size: int, padding_mode: str | None
+) -> tuple[int, int, int]:
     if padding_mode is None:
         if pos + step > max_size:
             pos = max_size - step
@@ -258,7 +261,7 @@ def _resolve_tile_edge(pos, step, max_size, padding_mode):
         return pos, actual, pad
 
 
-def train_val_determination(pct):
+def train_val_determination(pct: float):
     """Return the decision if the sample will be part of the train or val set.
 
     :param pct: Percentage at which a val determinator is returned

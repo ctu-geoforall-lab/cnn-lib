@@ -7,10 +7,12 @@ import shutil
 
 from difflib import unified_diff
 
+import pytest
+
 import cnn_lib.train as train
 
 
-def stored_fn(identifier, reference_dir):
+def stored_fn(identifier: str, reference_dir: str | os.PathLike[str]) -> str:
     """Path of the reference output valid for this machine.
 
     :param identifier: identifier of the training setting
@@ -20,7 +22,7 @@ def stored_fn(identifier, reference_dir):
     return os.path.join(reference_dir, f'{identifier}.txt')
 
 
-def report_file(identifier, reference_dir):
+def report_file(identifier: str, reference_dir: str | os.PathLike[str]) -> str:
     """Report the inconsistency of two files.
 
     To be called when output comparison assert fails.
@@ -44,7 +46,9 @@ def report_file(identifier, reference_dir):
 
 
 class TestCmd:
-    def test_001a_plain_architectures(self, capsys, reference_dir):
+    def test_001a_plain_architectures(
+        self, capsys: pytest.CaptureFixture[str], reference_dir: os.PathLike
+    ) -> None:
         """Test the consistency of a small cloud classification sample.
 
         Test U-Net and SegNet, with and without dropout.
@@ -95,7 +99,9 @@ class TestCmd:
 
                 shutil.rmtree(output_dir)
 
-    def test_001b_deeplab_backbones(self, capsys, reference_dir):
+    def test_001b_deeplab_backbones(
+        self, capsys: pytest.CaptureFixture[str], reference_dir: os.PathLike
+    ) -> None:
         """Test the consistency of a small cloud classification sample.
 
         Test DeepLab over its ResNet backbones, with and without dropout.
@@ -148,7 +154,9 @@ class TestCmd:
 
                 shutil.rmtree(output_dir)
 
-    def test_001c_fcn_backbone(self, capsys, reference_dir):
+    def test_001c_fcn_backbone(
+        self, capsys: pytest.CaptureFixture[str], reference_dir: os.PathLike
+    ) -> None:
         """Test the consistency of a small cloud classification sample.
 
         Test FCN/VGG16, with and without dropout.
@@ -200,7 +208,9 @@ class TestCmd:
 
                 shutil.rmtree(output_dir)
 
-    def test_002_loss(self, capsys, reference_dir):
+    def test_002_loss(
+        self, capsys: pytest.CaptureFixture[str], reference_dir: os.PathLike
+    ) -> None:
         """Test the consistency of a small cloud classification sample.
 
         Test the consistency of loss functions.
@@ -327,7 +337,9 @@ class TestCmd:
 
             shutil.rmtree(output_dir)
 
-    def test_003_augmentation(self, capsys, reference_dir):
+    def test_003_augmentation(
+        self, capsys: pytest.CaptureFixture[str], reference_dir: os.PathLike
+    ) -> None:
         """Test the consistency of a small cloud classification sample.
 
         Test all architectures with and without droput.

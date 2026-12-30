@@ -3,6 +3,7 @@
 import os
 import math
 
+
 import tensorflow as tf
 
 from tensorflow.keras.callbacks import (
@@ -10,6 +11,7 @@ from tensorflow.keras.callbacks import (
     ModelCheckpoint,
     EarlyStopping,
 )
+from tensorflow.keras.models import Model
 
 # imports from this package
 import cnn_lib.utils as utils
@@ -20,41 +22,41 @@ from cnn_lib.visualization import write_stats
 
 
 def run(
-    operation,
-    data_dir,
-    output_dir,
-    model,
-    model_fn,
-    input_regex='*.tif',
-    in_weights_path=None,
-    visualization_path='/tmp',
-    nr_epochs=1,
-    initial_epoch=0,
-    batch_size=1,
-    loss_function='dice',
-    seed=1,
-    patience=100,
-    tensor_shape=(256, 256),
-    monitored_value='val_accuracy',
-    force_dataset_generation=False,
-    fit_memory=False,
-    augment=False,
-    tversky_alpha=0.5,
-    tversky_beta=0.5,
-    dropout_rate_input=None,
-    dropout_rate_hidden=None,
-    val_set_pct=0.2,
-    filter_by_class=None,
-    padding_mode=None,
-    mask_ignore_value=255,
-    backbone=None,
-    name=None,
-    frozen_layer_groups=None,
-    skip_mismatch=True,
-    verbose=1,
-    summary_line_length=None,
-    focal_gamma=2.0,
-):
+    operation: str,
+    data_dir: str,
+    output_dir: str,
+    model: str,
+    model_fn: str | None,
+    input_regex: str = '*.tif',
+    in_weights_path: str | None = None,
+    visualization_path: str = '/tmp',
+    nr_epochs: int = 1,
+    initial_epoch: int = 0,
+    batch_size: int = 1,
+    loss_function: str = 'dice',
+    seed: int | None = 1,
+    patience: int = 100,
+    tensor_shape: tuple[int, int] = (256, 256),
+    monitored_value: str = 'val_accuracy',
+    force_dataset_generation: bool = False,
+    fit_memory: bool = False,
+    augment: bool = False,
+    tversky_alpha: float | None = 0.5,
+    tversky_beta: float | None = 0.5,
+    dropout_rate_input: float | None = None,
+    dropout_rate_hidden: float | None = None,
+    val_set_pct: float = 0.2,
+    filter_by_class: str | None = None,
+    padding_mode: str | None = None,
+    mask_ignore_value: int = 255,
+    backbone: str | None = None,
+    name: str | None = None,
+    frozen_layer_groups: list[str] | None = None,
+    skip_mismatch: bool = True,
+    verbose: int = 1,
+    summary_line_length: int | None = None,
+    focal_gamma: float = 2.0,
+) -> None:
     if verbose > 0:
         utils.print_device_info()
 
@@ -157,21 +159,21 @@ def run(
 
 
 def train(
-    model,
-    train_generator,
-    val_generator,
-    id2code,
-    batch_size,
-    output_dir,
-    visualization_path,
-    model_fn,
-    nr_epochs,
-    initial_epoch=0,
-    seed=1,
-    patience=100,
-    monitored_value='val_accuracy',
-    verbose=1,
-):
+    model: Model,
+    train_generator: AugmentGenerator,
+    val_generator: AugmentGenerator,
+    id2code: dict[int, int],
+    batch_size: int,
+    output_dir: str,
+    visualization_path: str,
+    model_fn: str | None,
+    nr_epochs: int,
+    initial_epoch: int = 0,
+    seed: int | None = 1,
+    patience: int = 100,
+    monitored_value: str = 'val_accuracy',
+    verbose: int = 1,
+) -> None:
     """Run model training.
 
     :param model: model to be used for the detection

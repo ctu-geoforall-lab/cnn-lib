@@ -3,6 +3,7 @@
 import functools
 import os
 
+
 import numpy as np
 import tensorflow as tf
 
@@ -30,22 +31,22 @@ class AugmentGenerator:
 
     def __init__(
         self,
-        data_dir,
-        input_regex,
-        batch_size=5,
-        operation='train',
-        tensor_shape=(256, 256),
-        force_dataset_generation=False,
-        fit_memory=False,
-        augment=False,
-        onehot_encode=True,
-        val_set_pct=0.2,
-        filter_by_class=None,
-        ignore_masks=False,
-        padding_mode=None,
-        mask_ignore_value=255,
-        verbose=1,
-    ):
+        data_dir: str,
+        input_regex: str,
+        batch_size: int = 5,
+        operation: str = 'train',
+        tensor_shape: tuple[int, int] = (256, 256),
+        force_dataset_generation: bool = False,
+        fit_memory: bool = False,
+        augment: bool = False,
+        onehot_encode: bool = True,
+        val_set_pct: float = 0.2,
+        filter_by_class: str | None = None,
+        ignore_masks: bool = False,
+        padding_mode: str | None = None,
+        mask_ignore_value: int = 255,
+        verbose: int = 1,
+    ) -> None:
         """Initialize the generator.
 
         :param data_dir: path to the directory containing images
@@ -112,7 +113,7 @@ class AugmentGenerator:
         self.perform_onehot_encoding = onehot_encode
         self.ignore_masks = ignore_masks
 
-    def __call__(self, id2code, seed=1):
+    def __call__(self, id2code: dict[int, int], seed: int | None = 1):
         """Generate batches of data.
 
         :param id2code: dictionary mapping label ids to their codes
@@ -129,7 +130,7 @@ class AugmentGenerator:
         # TODO: Why does the TF approach not work?
         return self.generate_numpy(id2code)
 
-    def generate_numpy(self, id2code):
+    def generate_numpy(self, id2code: dict[int, int]):
         """Generate batches of data using our own numpy generator.
 
         Note: tf.data.Dataset.from_generator() seemed to be useful and maybe
@@ -164,7 +165,7 @@ class AugmentGenerator:
 
             yield x1i.astype(np.float32), np.asarray(x2i)
 
-    def generate_augmented(self, id2code, seed):
+    def generate_augmented(self, id2code: dict[int, int], seed: int | None):
         """Generate batches of data using TF Keras augmenting class.
 
         :param id2code: dictionary mapping label ids to their codes
@@ -199,7 +200,11 @@ class AugmentGenerator:
         )
 
     def numpy_generator(
-        self, data_dir, rescale=False, batch_size=5, fit_memory=False
+        self,
+        data_dir: str,
+        rescale: bool = False,
+        batch_size: int = 5,
+        fit_memory: bool = False,
     ):
         """Generate batches of images.
 
@@ -246,7 +251,9 @@ class AugmentGenerator:
 
                 index += 1
 
-    def get_transposed_images(self, data_dir, rescale):
+    def get_transposed_images(
+        self, data_dir: str, rescale: bool
+    ) -> list[np.ndarray]:
         """Get a list of transposed images.
 
         :param data_dir: path to the directory containing images
@@ -265,7 +272,9 @@ class AugmentGenerator:
         return images_list
 
     @staticmethod
-    def transpose_image(data_dir, image_name, rescale):
+    def transpose_image(
+        data_dir: str, image_name: str, rescale: bool
+    ) -> np.ndarray:
         """Open an image and transpose it to (1, 2, 0).
 
         :param data_dir: path to the directory containing images
@@ -293,7 +302,9 @@ class AugmentGenerator:
         return transposed
 
     @staticmethod
-    def onehot_encode(orig_image, colormap):
+    def onehot_encode(
+        orig_image: np.ndarray, colormap: dict[int, int]
+    ) -> np.ndarray:
         """Encode input images into one hot ones.
 
         Unfortunately, keras.utils.to_categorical cannot be used because our
@@ -321,7 +332,11 @@ class AugmentGenerator:
 # loss functions
 
 
-def categorical_dice(ground_truth_onehot, predictions, weights=1):
+def categorical_dice(
+    ground_truth_onehot: tf.Tensor | np.ndarray,
+    predictions: tf.Tensor | np.ndarray,
+    weights: float | list[float] | tuple[float, ...] = 1,
+) -> tf.Tensor:
     """Compute the Sorensen-Dice loss.
 
     :param ground_truth_onehot: onehot ground truth labels
@@ -340,8 +355,12 @@ def categorical_dice(ground_truth_onehot, predictions, weights=1):
 
 
 def categorical_tversky(
-    ground_truth_onehot, predictions, alpha=0.5, beta=0.5, weights=1
-):
+    ground_truth_onehot: tf.Tensor | np.ndarray,
+    predictions: tf.Tensor | np.ndarray,
+    alpha: float = 0.5,
+    beta: float = 0.5,
+    weights: float | list[float] | tuple[float, ...] = 1,
+) -> tf.Tensor:
     """Compute the Tversky loss.
 
     alpha == beta == 0.5 -> Dice loss
@@ -393,8 +412,11 @@ def categorical_tversky(
 
 
 def masked_crossentropy(
-    ground_truth_onehot, predictions, binary=False, focal_gamma=None
-):
+    ground_truth_onehot: tf.Tensor | np.ndarray,
+    predictions: tf.Tensor | np.ndarray,
+    binary: bool = False,
+    focal_gamma: float | None = None,
+) -> tf.Tensor:
     """Crossentropy loss that ignores padded pixels.
 
     Padded pixels are identified by their all-zero one-hot encoding.
@@ -445,20 +467,20 @@ class ConvBlock(Layer):
 
     def __init__(
         self,
-        filters=(64,),
-        kernel_sizes=((3, 3),),
-        activations=(k_layers.ReLU,),
-        paddings=('same',),
-        dilation_rate=1,
-        batch_norm=True,
-        dropout_rate=None,
-        depth=2,
-        strides=((1, 1),),
-        kernel_initializer='glorot_uniform',
-        use_bias=True,
-        name='conv_block',
+        filters: tuple[int, ...] = (64,),
+        kernel_sizes: tuple[int | tuple, ...] = ((3, 3),),
+        activations: tuple[type | None, ...] = (k_layers.ReLU,),
+        paddings: tuple[str, ...] = ('same',),
+        dilation_rate: int | tuple[int, int] = 1,
+        batch_norm: bool = True,
+        dropout_rate: float | None = None,
+        depth: int = 2,
+        strides: tuple[int | tuple, ...] = ((1, 1),),
+        kernel_initializer: str = 'glorot_uniform',
+        use_bias: bool = True,
+        name: str = 'conv_block',
         **kwargs,
-    ):
+    ) -> None:
         """Create a block of convolutional layers.
 
         Each of them could be followed by a dropout layer, activation
@@ -532,7 +554,9 @@ class ConvBlock(Layer):
         self.batch_norms = []
         self.instantiate_layers()
 
-    def call(self, inputs, mask=None, **kwargs):
+    def call(
+        self, inputs: tf.Tensor, mask: tf.Tensor | None = None, **kwargs
+    ) -> tf.Tensor:
         """Perform the logic of applying the layer to the input tensors.
 
         :param inputs: input tensor
@@ -553,7 +577,7 @@ class ConvBlock(Layer):
 
         return x
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> None:
         """Instantiate layers lying between the input and the classifier."""
         for i in range(self.depth):
             self.conv_layers.append(
@@ -577,7 +601,7 @@ class ConvBlock(Layer):
                     BatchNormalization(name='{}_bn{}'.format(self.base_name, i))
                 )
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -619,16 +643,16 @@ class ResBlock(Layer):
 
     def __init__(
         self,
-        filters=(64, 64, 256),
-        kernel_size=(3, 3),
-        activation=k_layers.ReLU,
-        batch_norm=True,
-        dropout_rate=None,
-        strides=(2, 2),
-        use_bias=True,
-        name='res_block',
+        filters: tuple[int, int, int] = (64, 64, 256),
+        kernel_size: int | tuple[int, int] = (3, 3),
+        activation: type[Layer] = k_layers.ReLU,
+        batch_norm: bool = True,
+        dropout_rate: float | None = None,
+        strides: int | tuple[int, int] = (2, 2),
+        use_bias: bool = True,
+        name: str = 'res_block',
         **kwargs,
-    ):
+    ) -> None:
         """Create a residual block.
 
         :param filters: set of numbers of filters for each conv layer
@@ -667,7 +691,9 @@ class ResBlock(Layer):
         self.activation_layer = None
         self.instantiate_layers()
 
-    def call(self, inputs, mask=None, **kwargs):
+    def call(
+        self, inputs: tf.Tensor, mask: tf.Tensor | None = None, **kwargs
+    ) -> tf.Tensor:
         """Perform the logic of applying the layer to the input tensors.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -682,7 +708,7 @@ class ResBlock(Layer):
 
         return x
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> None:
         """Instantiate layers lying between the input and the output."""
         self.bottleneck = ConvBlock(
             filters=self.filters,
@@ -715,7 +741,7 @@ class ResBlock(Layer):
         self.add = Add()
         self.activation_layer = self.activation()
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the residual block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -749,16 +775,16 @@ class IdentityBlock(Layer):
 
     def __init__(
         self,
-        filters=(64, 64, 256),
-        kernel_size=(3, 3),
-        activation=k_layers.ReLU,
-        batch_norm=True,
-        dropout_rate=None,
-        strides=(2, 2),
-        use_bias=True,
-        name='res_block',
+        filters: tuple[int, int, int] = (64, 64, 256),
+        kernel_size: int | tuple[int, int] = (3, 3),
+        activation: type[Layer] = k_layers.ReLU,
+        batch_norm: bool = True,
+        dropout_rate: float | None = None,
+        strides: int | tuple[int, int] = (2, 2),
+        use_bias: bool = True,
+        name: str = 'res_block',
         **kwargs,
-    ):
+    ) -> None:
         """Create a residual block.
 
         :param filters: set of numbers of filters for each conv layer
@@ -796,7 +822,9 @@ class IdentityBlock(Layer):
         self.activation_layer = None
         self.instantiate_layers()
 
-    def call(self, inputs, mask=None, **kwargs):
+    def call(
+        self, inputs: tf.Tensor, mask: tf.Tensor | None = None, **kwargs
+    ) -> tf.Tensor:
         """Perform the logic of applying the layer to the input tensors.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -810,7 +838,7 @@ class IdentityBlock(Layer):
 
         return x
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> None:
         """Instantiate layers lying between the input and the output."""
         self.bottleneck = ConvBlock(
             filters=self.filters,
@@ -829,7 +857,7 @@ class IdentityBlock(Layer):
         self.add = Add()
         self.activation_layer = self.activation()
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the residual block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -861,17 +889,17 @@ class ASPP(Layer):
 
     def __init__(
         self,
-        filters=256,
-        kernel_size=(3, 3),
-        activation=k_layers.ReLU,
-        batch_norm=True,
-        dropout_rate=None,
-        dilation_rates=(1, 6, 12, 18, 24),
-        pool_dims=(16, 16),
-        use_bias=True,
-        name='aspp',
+        filters: int = 256,
+        kernel_size: int | tuple[int, int] = (3, 3),
+        activation: type[Layer] = k_layers.ReLU,
+        batch_norm: bool = True,
+        dropout_rate: float | None = None,
+        dilation_rates: tuple[int, ...] = (1, 6, 12, 18, 24),
+        pool_dims: tuple[int, int] = (16, 16),
+        use_bias: bool = True,
+        name: str = 'aspp',
         **kwargs,
-    ):
+    ) -> None:
         """Create an atrous spatial pyramid pooling block.
 
         :param filters: number of filters for conv layers
@@ -913,7 +941,9 @@ class ASPP(Layer):
         self.output_layer = None
         self.instantiate_layers()
 
-    def call(self, inputs, mask=None, **kwargs):
+    def call(
+        self, inputs: tf.Tensor, mask: tf.Tensor | None = None, **kwargs
+    ) -> tf.Tensor:
         """Perform the logic of applying the layer to the input tensors.
 
         :param inputs: Input tensor, or dict/list/tuple of input tensors
@@ -937,7 +967,7 @@ class ASPP(Layer):
 
         return x
 
-    def instantiate_layers(self):
+    def instantiate_layers(self) -> None:
         """Instantiate layers lying between the input and the output."""
         self.pool_blocks = [
             AveragePooling2D(
@@ -1002,7 +1032,7 @@ class ASPP(Layer):
             name='ASPP_convblock_final',
         )
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the residual block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -1036,12 +1066,12 @@ class MyMaxPooling(Layer):
 
     def __init__(
         self,
-        pool_size=(2, 2),
-        strides=None,
-        padding='valid',
-        data_format=None,
+        pool_size: tuple[int, int] = (2, 2),
+        strides: tuple[int, int] | None = None,
+        padding: str = 'valid',
+        data_format: str | None = None,
         **kwargs,
-    ):
+    ) -> None:
         """Construct the object and keep important variables.
 
         :param pool_size: Integer or tuple of 2 integers, window size over
@@ -1063,7 +1093,9 @@ class MyMaxPooling(Layer):
 
         self.max_pool_with_argmax = self.instantiate_layers()
 
-    def call(self, inputs, mask=None, **kwargs):
+    def call(
+        self, inputs: tf.Tensor, mask: tf.Tensor | None = None, **kwargs
+    ) -> tuple[tf.Tensor, tf.Tensor]:
         """Perform the logic of applying the layer to the input tensors.
 
         :param inputs: input tensor
@@ -1093,20 +1125,27 @@ class MyMaxPooling(Layer):
         return max_pool_with_argmax
 
     def max_pool_with_argmax_gpu(
-        self, inputs, ksize, strides, padding, include_batch_in_index
-    ):
-        def dim_condition(i, dimension_size, stride):
+        self,
+        inputs: tf.Tensor,
+        ksize: tuple[int, ...],
+        strides: tuple[int, ...],
+        padding: str,
+        include_batch_in_index: bool,
+    ) -> tuple[tf.Tensor, tf.Tensor]:
+        def dim_condition(
+            i: tf.Tensor, dimension_size: int, stride: int
+        ) -> tf.Tensor:
             return i < dimension_size // stride
 
         def run_bands(
-            k,
-            argmax,
-            inputs_window_flat,
-            columns_shift,
-            lines_shift,
-            strides,
-            inputs_shape,
-        ):
+            k: tf.Tensor,
+            argmax: tf.TensorArray,
+            inputs_window_flat: tf.Tensor,
+            columns_shift: tf.Tensor,
+            lines_shift: tf.Tensor,
+            strides: tuple[int, ...],
+            inputs_shape: tf.TensorShape,
+        ) -> tuple[tf.Tensor, tf.TensorArray]:
             m = tf.argmax(inputs_window_flat[:, k], output_type=tf.int32)
             m = (
                 m % strides[2]
@@ -1117,7 +1156,14 @@ class MyMaxPooling(Layer):
             argmax = argmax.write(k, m)
             return k + 1, argmax
 
-        def run_rows(j, argmax, inputs, channels, strides, i):
+        def run_rows(
+            j: tf.Tensor,
+            argmax: tf.TensorArray,
+            inputs: tf.Tensor,
+            channels: int,
+            strides: tuple[int, ...],
+            i: tf.Tensor,
+        ) -> tuple[tf.Tensor, tf.TensorArray]:
             inputs_window = inputs[
                 0,
                 strides[1] * i : strides[1] * (i + 1),
@@ -1152,7 +1198,12 @@ class MyMaxPooling(Layer):
 
             return j + 1, argmax
 
-        def run_cols(i, argmax_accum, inputs, strides):
+        def run_cols(
+            i: tf.Tensor,
+            argmax_accum: tf.Tensor,
+            inputs: tf.Tensor,
+            strides: tuple[int, ...],
+        ) -> tuple[tf.Tensor, tf.Tensor]:
             argmax_size = inputs.shape[2] // strides[2]
             argmax_init = tf.TensorArray(dtype=tf.int32, size=argmax_size)
             j_init = tf.constant(0, dtype=tf.int32)
@@ -1204,7 +1255,9 @@ class MyMaxPooling(Layer):
         return pooled, argmax
 
     @staticmethod
-    def compute_output_shape(input_shape, **kwargs):
+    def compute_output_shape(
+        input_shape: tuple[int | None, ...], **kwargs
+    ) -> tuple[tuple, tuple]:
         """Compute the output shape of the layer.
 
         :param input_shape: Shape tuple (tuple of integers) or list of shape
@@ -1220,7 +1273,11 @@ class MyMaxPooling(Layer):
         return output_shape, output_shape
 
     @staticmethod
-    def compute_mask(inputs, mask=None, **kwargs):
+    def compute_mask(
+        inputs: tf.Tensor | list[tf.Tensor],
+        mask: tf.Tensor | list[tf.Tensor] | None = None,
+        **kwargs,
+    ) -> list[None]:
         """Compute the output tensor mask.
 
         :param inputs: Tensor or list of tensors
@@ -1229,7 +1286,7 @@ class MyMaxPooling(Layer):
         """
         return 2 * [None]
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -1257,7 +1314,12 @@ class MyMaxUnpooling(Layer):
     indices.
     """
 
-    def __init__(self, pool_size=(2, 2), data_format=None, **kwargs):
+    def __init__(
+        self,
+        pool_size: tuple[int, int] = (2, 2),
+        data_format: str | None = None,
+        **kwargs,
+    ) -> None:
         """Construct the object and keep important variables.
 
         :param pool_size: Integer or tuple of 2 integers, window size over
@@ -1277,7 +1339,12 @@ class MyMaxUnpooling(Layer):
 
         # TODO: self.instantiate_layers()
 
-    def call(self, inputs, mask=None, **kwargs):
+    def call(
+        self,
+        inputs: tuple[tf.Tensor, tf.Tensor | None],
+        mask: tf.Tensor | None = None,
+        **kwargs,
+    ) -> tf.Tensor:
         """Perform the logic of applying the layer to the input tensors.
 
         :param inputs: data structure in form (layer input, indices received
@@ -1311,7 +1378,7 @@ class MyMaxUnpooling(Layer):
 
         return unpooled
 
-    def get_config(self):
+    def get_config(self) -> dict:
         """Return the configuration of the convolutional block.
 
         Allows later reinstantiation (without its trained weights) from this
@@ -1326,7 +1393,9 @@ class MyMaxUnpooling(Layer):
 
         return config
 
-    def compute_output_shape(self, input_shape):
+    def compute_output_shape(
+        self, input_shape: tuple[tuple, ...]
+    ) -> tuple[int | None, int | None, int | None, int | None]:
         """Compute the output shape of the layer.
 
         :param input_shape: Shape tuple (tuple of integers) or list of shape
@@ -1340,7 +1409,7 @@ class MyMaxUnpooling(Layer):
             self.output_shape_[3],
         )
 
-    def build(self, input_shape):
+    def build(self, input_shape: tuple[tuple, ...]) -> None:
         """Create the input_shape class variable and build the layer.
 
         :param input_shape: Instance of TensorShape, or list of instances

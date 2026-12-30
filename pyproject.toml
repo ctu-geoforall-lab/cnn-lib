@@ -39,6 +39,10 @@ exclude = ["bin*", "docker*", "cnn_lib/test*", "cnn_lib/flop.py", "cnn_lib/rando
 [tool.setuptools.dynamic]
 version = {attr = "cnn_lib.__version__"}
 
+[tool.setuptools.package-data]
+# PEP 561 marker: the package ships inline type hints
+cnn_lib = ["py.typed"]
+
 [project]
 name = 'cnn-lib'
 dynamic = ["version"]
@@ -47,7 +51,7 @@ readme = 'README.md'
 authors = [
     {name = "Ondřej Pešek", email = "pesej.ondrek@gmail.com"},
 ]
-requires-python = ">=3.6"
+requires-python = ">=3.10"
 license = {text = "MIT"}
 dependencies = ['numpy']
 
